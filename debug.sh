@@ -177,4 +177,61 @@ echo "Setup complete."
 echo "Restart your shell or run:"
 echo "  source \"$SHELL_RC\""
 
+# ============================================================
+# 7. Remote access without SSH: VS Code tunnel
+# ============================================================
+# The job connects outwards to Microsoft's tunnel service, so no inbound SSH is
+# needed. Open https://vscode.dev/tunnel/<tunnel name> in a browser (or use
+# "Remote-Tunnels: Connect to Tunnel" in desktop VS Code) and work in its
+# terminals.
+#
+# The first run on a host prints a GitHub device code to the job's log
+# (`beaker job logs <job>`): enter it at https://github.com/login/device. The
+# login is kept on weka, a folder per host, so that two jobs at once do not
+# share one tunnel lock; a new host starts from a copy of the newest login.
+#
+# DEBUG_TUNNEL=0 skips this section. Nothing in it can fail the job.
+start_tunnel() {
+    local base=/weka/oe-training-default/yuhengw/agent-home/vscode-cli
+    local host name data seed
+    host="$(hostname -s)"
+    name="${DEBUG_TUNNEL_NAME:-$host}"
+    name="${name:0:20}"                       # a tunnel name has at most 20 characters
+    data="$base/$host"
+    mkdir -p "$data"
+
+    if [[ ! -f "$data/token.json" ]]; then
+        seed="$(ls -t "$base"/*/token.json 2>/dev/null | head -n 1 || true)"
+        if [[ -n "$seed" ]]; then
+            install -m 600 "$seed" "$data/token.json"
+        fi
+    fi
+
+    if [[ ! -x "$HOME/.local/bin/code" ]]; then
+        mkdir -p "$HOME/.local/bin"
+        curl -fsSL 'https://code.visualstudio.com/sha/download?build=stable&os=cli-alpine-x64' \
+            | tar -xz -C "$HOME/.local/bin" code
+    fi
+
+    # In the background, with its output in the job's log; started again if it exits.
+    (
+        export VSCODE_CLI_USE_FILE_KEYCHAIN=1  # keep the login in a file, not a desktop keyring
+        while true; do
+            "$HOME/.local/bin/code" tunnel \
+                --accept-server-license-terms \
+                --cli-data-dir "$data" \
+                --name "$name" 2>&1 | sed -u 's/^/[tunnel] /' || true
+            echo "[tunnel] exited; starting again in 30 s"
+            sleep 30
+        done
+    ) &
+
+    echo
+    echo "VS Code tunnel: https://vscode.dev/tunnel/$name"
+}
+
+if [[ "${DEBUG_TUNNEL:-1}" != "0" ]]; then
+    start_tunnel || echo "Warning: the VS Code tunnel could not be started." >&2
+fi
+
 exec /bin/sleep infinity
