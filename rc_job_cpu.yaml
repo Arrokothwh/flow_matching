@@ -47,6 +47,7 @@ tasks:
     constraints:
       cluster:
         - ai2/phobos
+        - ai2/hammond
     hostNetworking: true
     propagateFailure: false
     propagatePreemption: false
