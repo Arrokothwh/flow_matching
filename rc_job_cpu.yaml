@@ -1,0 +1,54 @@
+version: v2
+budget: ai2/oe-other
+description: Dev (CPU only)
+tasks:
+  - name: training-replica-0
+    image:
+      beaker: 01KY5W0CM1KST3J3X56D4T84E0
+    command: [bash, -c, 'echo $OP_EXP_NAME && mkdir -p ~/Projects && git clone https://github.com/Arrokothwh/flow_matching.git ~/Projects/flow_matching && cd ~/Projects/flow_matching && bash debug.sh']
+    envVars:
+      - name: RC_DIR
+        value: /root/Projects/flow_matching
+      - name: OP_CHECKOUT_REF
+        value: master
+      - name: OP_EXP_CHECKOUT_REF
+        value: master
+      - name: OP_EXP_NAME
+        value: test
+      - name: OP_PREV_RESULT_ID
+      - name: OP_TASK
+        value: tasks/debug.sh
+      - name: OP_PROCESS_START
+        value: "0"
+      - name: OP_PROCESS_LENGTH
+        value: "1"
+    datasets:
+      - mountPath: /weka/oe-training-default
+        source:
+          weka: oe-training-default
+      - mountPath: /weka/oe-mm-pretrain
+        source:
+          weka: oe-mm-pretrain
+      - mountPath: /weka/oe-mm-default
+        source:
+          weka: oe-mm-default
+      - mountPath: /var/run/docker.sock
+        source:
+          hostPath: /var/run/docker.sock
+    result:
+      path: /tmp/op_output
+    resources:
+      cpuCount: 8
+      memory: 32 GiB
+    context:
+      priority: normal
+      minRuntime: 0s
+      autoResume: false
+    constraints:
+      cluster:
+        - ai2/phobos
+    hostNetworking: true
+    propagateFailure: false
+    propagatePreemption: false
+retry:
+  allowedTaskRetries: 10
