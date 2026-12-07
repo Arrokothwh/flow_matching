@@ -181,10 +181,10 @@ echo "  source \"$SHELL_RC\""
 # 7. (Optional) Start Claude Remote Control in a detached tmux session
 # ============================================================
 # Set RC_DIR (a git repo on weka) in the Beaker spec to enable this.
-# Prerequisites, done once interactively (both persist in CLAUDE_CONFIG_DIR on weka):
-#   - `claude auth login` (Remote Control needs a full claude.ai login;
-#     `claude setup-token` / CLAUDE_CODE_OAUTH_TOKEN / ANTHROPIC_API_KEY do NOT work)
-#   - run `claude remote-control` once in RC_DIR and answer the trust / enable prompts
+# Prerequisite: a full claude.ai login in CLAUDE_CONFIG_DIR on weka
+# (`claude auth login`; `claude setup-token` / CLAUDE_CODE_OAUTH_TOKEN /
+# ANTHROPIC_API_KEY do NOT work for Remote Control).
+# The trust / enable prompts on first run are answered automatically below.
 # Attach with: tmux attach -t rc
 RC_DIR="${RC_DIR:-}"
 RC_SPAWN="${RC_SPAWN:-worktree}"            # same-dir | worktree | session
@@ -200,6 +200,20 @@ if [[ -n "$RC_DIR" ]]; then
                 IS_SANDBOX=1 DISABLE_TELEMETRY=1 \
                 claude remote-control --spawn '$RC_SPAWN' --permission-mode '$RC_PERMISSION_MODE'; \
              echo '[remote-control exited]'; exec bash"
+
+        # Nobody can type into the job, so answer the first-run prompts
+        # ("Trust <dir>? [y/N]" and "Enable Remote Control? (y/n)") automatically.
+        (
+            for _ in $(seq 1 90); do
+                sleep 2
+                # only the last non-empty line, so a prompt already answered is not answered again
+                pane="$(tmux capture-pane -p -J -t rc 2>/dev/null | grep -v '^[[:space:]]*$' | tail -n 1 || true)"
+                if grep -qE 'Trust .*\[y/N\]|Enable Remote Control\? *\(y/n\)' <<<"$pane"; then
+                    tmux send-keys -t rc y Enter
+                    sleep 3
+                fi
+            done
+        ) &
     fi
 fi
 
