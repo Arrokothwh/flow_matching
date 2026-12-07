@@ -5,7 +5,7 @@ tasks:
   - name: training-replica-0
     image:
       beaker: 01KY5W0CM1KST3J3X56D4T84E0
-    command: [bash, -c, 'echo $OP_EXP_NAME && mkdir -p ~/Projects && git clone -b claude/sleepy-mendel-01u07f https://github.com/Arrokothwh/flow_matching.git ~/Projects/flow_matching && cd ~/Projects/flow_matching && bash debug.sh']
+    command: [bash, -c, 'echo $OP_EXP_NAME && mkdir -p ~/Projects && git clone https://github.com/Arrokothwh/flow_matching.git ~/Projects/flow_matching && cd ~/Projects/flow_matching && bash debug.sh']
     envVars:
       - name: RC_DIR
         value: /root/Projects/flow_matching
