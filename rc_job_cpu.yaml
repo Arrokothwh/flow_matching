@@ -41,13 +41,12 @@ tasks:
       cpuCount: 8
       memory: 32 GiB
     context:
-      priority: normal
-      minRuntime: 0s
+      priority: urgent
+      minRuntime: 8h0m0s
       autoResume: false
     constraints:
       cluster:
-        - ai2/phobos
-        - ai2/hammond
+        - ai2/neptune
     hostNetworking: true
     propagateFailure: false
     propagatePreemption: false
