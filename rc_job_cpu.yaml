@@ -8,7 +8,9 @@ tasks:
     command: [bash, -c, 'echo $OP_EXP_NAME && mkdir -p ~/Projects && git clone https://github.com/Arrokothwh/flow_matching.git ~/Projects/flow_matching && cd ~/Projects/flow_matching && bash debug.sh']
     envVars:
       - name: RC_DIR
-        value: /root/Projects/flow_matching
+        value: /weka/oe-training-default/yuhengw
+      - name: RC_SPAWN
+        value: same-dir
       - name: OP_CHECKOUT_REF
         value: master
       - name: OP_EXP_CHECKOUT_REF
