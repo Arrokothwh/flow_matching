@@ -177,4 +177,30 @@ echo "Setup complete."
 echo "Restart your shell or run:"
 echo "  source \"$SHELL_RC\""
 
+# ============================================================
+# 7. (Optional) Start Claude Remote Control in a detached tmux session
+# ============================================================
+# Set RC_DIR (a git repo on weka) in the Beaker spec to enable this.
+# Prerequisites, done once interactively (both persist in CLAUDE_CONFIG_DIR on weka):
+#   - `claude auth login` (Remote Control needs a full claude.ai login;
+#     `claude setup-token` / CLAUDE_CODE_OAUTH_TOKEN / ANTHROPIC_API_KEY do NOT work)
+#   - run `claude remote-control` once in RC_DIR and answer the trust / enable prompts
+# Attach with: tmux attach -t rc
+RC_DIR="${RC_DIR:-}"
+RC_SPAWN="${RC_SPAWN:-worktree}"            # same-dir | worktree | session
+RC_PERMISSION_MODE="${RC_PERMISSION_MODE:-bypassPermissions}"
+
+if [[ -n "$RC_DIR" ]]; then
+    if [[ ! -d "$RC_DIR" ]]; then
+        echo "Warning: RC_DIR does not exist: $RC_DIR (Remote Control not started)" >&2
+    else
+        echo "Starting Claude Remote Control in tmux session 'rc' (dir: $RC_DIR, spawn: $RC_SPAWN)"
+        tmux new-session -d -s rc -c "$RC_DIR" \
+            "env -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN -u CLAUDE_CODE_OAUTH_TOKEN \
+                IS_SANDBOX=1 DISABLE_TELEMETRY=1 \
+                claude remote-control --spawn '$RC_SPAWN' --permission-mode '$RC_PERMISSION_MODE'; \
+             echo '[remote-control exited]'; exec bash"
+    fi
+fi
+
 exec /bin/sleep infinity
