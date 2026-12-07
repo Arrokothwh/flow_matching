@@ -214,6 +214,31 @@ if [[ -n "$RC_DIR" ]]; then
                 fi
             done
         ) &
+
+        # The Remote Control URL only shows up inside the tmux pane: mirror it into
+        # the job log (Beaker logs) so it can be opened without attaching.
+        (
+            seen=""
+            n=0
+            while tmux has-session -t rc 2>/dev/null; do
+                sleep 5
+                n=$((n + 1))
+                pane="$(tmux capture-pane -p -J -t rc 2>/dev/null || true)"
+                for url in $(grep -oE 'https://claude\.ai/[^[:space:]"'"'"')>]+' <<<"$pane" | sort -u); do
+                    if [[ " $seen " != *" $url "* ]]; then
+                        echo "[remote-control] URL: $url"
+                        seen="$seen $url"
+                    fi
+                done
+                # Full screen once early on, then every 10 minutes, for diagnostics.
+                if (( n == 6 || n % 120 == 0 )) || grep -q '\[remote-control exited\]' <<<"$pane"; then
+                    echo "[remote-control] ---- tmux pane 'rc' ----"
+                    grep -v '^[[:space:]]*$' <<<"$pane" | sed 's/^/[remote-control] | /' || true
+                    echo "[remote-control] -----------------------"
+                    grep -q '\[remote-control exited\]' <<<"$pane" && break
+                fi
+            done
+        ) &
     fi
 fi
 
